@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>จัดการรายจ่ายครอบครัว - AI Smart Analytics V4</title>
+    
+    <!-- เชื่อมต่อระบบ PWA App -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#f59e0b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2489/2489756.png">
+
+    <!-- นำเข้า Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body {
+            background-color: #161a23;
+            color: #ffffff;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1f2535; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-start min-h-screen pt-10 pb-10 px-4">
+
+    <div class="w-full max-w-xl">
+        <!-- หัวข้อหลัก -->
+        <h1 class="text-2xl font-bold text-amber-500 mb-6 flex items-center gap-2">
+            💰 จัดการรายจ่ายครอบครัว <span class="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full font-normal">AI Edition V4</span>
+        </h1>
+
+        <!-- ================= ฟีเจอร์ AI COACH & ANALYTICS ================= -->
+        <div class="bg-gradient-to-br from-[#1e293b] to-[#0f172a] p-5 rounded-xl mb-4 shadow-xl border border-blue-500/20">
+            <div class="flex items-center gap-2 mb-3">
+                <span class="text-xl">🤖</span>
+                <h3 class="text-sm font-bold text-blue-400 uppercase tracking-wider flex justify-between w-full items-center">
+                    <span>AI Financial Coach & Analytics</span>
+                    <span id="currentViewMonth" class="text-xs text-amber-400 font-normal"></span>
+                </h3>
+            </div>
+            
+            <!-- ข้อความจาก AI -->
+            <div class="bg-[#1e2535] p-3 rounded-lg border border-gray-800 text-xs text-gray-300 leading-relaxed mb-4">
+                <p class="font-semibold text-amber-400 mb-1">💡 คำแนะนำจากบอทน้อย:</p>
+                <span id="aiCoachMessage">กำลังวิเคราะห์พฤติกรรมการใช้เงินของคุณ...</span>
+            </div>
+
+            <!-- การคาดการณ์ และ เปรียบเทียบรายเดือน -->
+            <div class="grid grid-cols-2 gap-3 text-xs mb-3">
+                <div class="bg-[#161a23] p-3 rounded-lg border border-gray-800">
+                    <p class="text-gray-400 mb-1">🔮 คาดการณ์เงินหมดบัญชี (เดือนที่เลือก)</p>
+                    <p id="predictionText" class="font-bold text-white text-sm">ยังไม่มีข้อมูลเพียงพอ</p>
+                </div>
+                <div class="bg-[#161a23] p-3 rounded-lg border border-gray-800">
+                    <p class="text-gray-400 mb-1">📉 เทียบยอดกับเดือนก่อนหน้า</p>
+                    <p id="momComparisonText" class="font-bold text-white text-sm">0% (ปกติ)</p>
+                </div>
+            </div>
+
+            <!-- แถบสรุปแยกประเภทเงินโอน/เงินสด -->
+            <div class="grid grid-cols-2 gap-3 text-[11px] border-t border-gray-800 pt-3">
+                <div class="flex justify-between items-center text-gray-400 px-1">
+                    <span>💵 ใช้เงินสดรวม:</span>
+                    <span id="cashTotalLabel" class="text-amber-400 font-bold">0 ฿</span>
+                </div>
+                <div class="flex justify-between items-center text-gray-400 px-1 border-l border-gray-800">
+                    <span>💳 ใช้เงินโอนรวม:</span>
+                    <span id="transferTotalLabel" class="text-blue-400 font-bold">0 ฿</span>
+                </div>
+            </div>
+        </div>
+        <!-- ============================================================== -->
+
+        <!-- ฟอร์มเลือกวันที่ใช้งานหลัก -->
+        <div class="bg-[#1f2535] p-4 rounded-xl mb-4 shadow-xl border border-gray-800">
+            <label class="block text-amber-400 text-xs font-bold mb-1">📅 วันที่กำลังเรียกดู/บันทึกข้อมูล</label>
+            <input type="date" id="itemDate" onchange="handleDateChange()"
+                class="w-full bg-[#2a3247] border border-gray-700 rounded-lg p-2 text-sm text-white font-bold focus:outline-none focus:border-amber-500">
+        </div>
+
+        <!-- ส่วนที่ 1: ตั้งงบประมาณตามเดือน -->
+        <div class="bg-[#1f2535] p-5 rounded-xl mb-4 shadow-xl border border-gray-800">
+            <div class="flex justify-between items-center mb-2">
+                <label class="block text-gray-400 text-xs font-semibold uppercase tracking-wider">งบประมาณประจำเดือนนี้</label>
+                <span id="budgetMonthLabel" class="text-xs text-amber-400 font-bold bg-amber-950/40 px-2 py-0.5 rounded"></span>
+            </div>
+            <input type="number" id="budgetInput" placeholder="ระบุงบประมาณสำหรับเดือนนี้ (บาท)" 
+                class="w-full bg-[#2a3247] border border-gray-700 rounded-lg p-2.5 text-white font-medium focus:outline-none focus:border-amber-500 transition-colors"
+                oninput="updateBudget()">
+            
+            <div class="w-full bg-gray-700 rounded-full h-2.5 mt-4 overflow-hidden">
+                <div id="budgetBar" class="bg-green-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex justify-between text-xs text-gray-400 mt-2">
+                <span>ใช้ไปแล้วในเดือนนี้: <span id="usedText" class="text-white font-bold">0</span> บาท</span>
+                <span>งบเดือนนี้: <span id="budgetText" class="text-white font-bold">0</span> บาท</span>
+            </div>
+        </div>
+
+        <!-- ส่วนที่ 2: การ์ดสรุปยอดรวมประจำเดือน -->
+        <div class="grid grid-cols-3 gap-3 mb-4">
+            <div class="bg-[#2c2421] p-3 rounded-xl border border-amber-900/40 shadow-md">
+                <p class="text-amber-500 text-[11px] font-bold uppercase tracking-wider">รายจ่ายเดือนนี้</p>
+                <p class="text-xl font-bold mt-1 text-amber-400"><span id="totalExpense">0</span> ฿</p>
+            </div>
+            <div id="remainCard" class="bg-[#1b2e24] p-3 rounded-xl border border-emerald-900/40 shadow-md transition-colors duration-300">
+                <p id="remainTitle" class="text-emerald-400 text-[11px] font-bold uppercase tracking-wider">เงินคงเหลือ</p>
+                <p class="text-xl font-bold mt-1"><span id="totalRemaining">0</span> ฿</p>
+            </div>
+            <div class="bg-[#1a2736] p-3 rounded-xl border border-blue-900/40 shadow-md">
+                <p class="text-blue-400 text-[11px] font-bold uppercase tracking-wider">รายการเดือนนี้</p>
+                <p class="text-xl font-bold mt-1 text-blue-300"><span id="itemCount">0</span> รายการ</p>
+            </div>
+        </div>
+
+        <!-- ส่วนที่ 3: ฟอร์มกรอกชื่อ, จำนวนเงิน และประเภทการจ่าย -->
+        <div class="bg-[#1f2535] p-5 rounded-xl shadow-xl border border-gray-800 mb-4">
+            <div class="flex gap-2 mb-3">
+                <input type="text" id="itemName" placeholder="ชื่อรายการ เช่น ค่าน้ำ, ค่าข้าว" 
+                    class="flex-1 bg-[#2a3247] border border-gray-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                <input type="number" id="itemAmount" placeholder="จำนวนเงิน" 
+                    class="w-32 bg-[#2a3247] border border-gray-700 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mb-3">
+                <select id="itemCategory" class="col-span-1 bg-[#2a3247] border border-gray-700 rounded-lg p-2 text-xs text-white focus:outline-none">
+                    <option value="🍱 อาหาร">🍱 อาหาร</option>
+                    <option value="🏠 ของใช้ในบ้าน">🏠 ของใช้ในบ้าน</option>
+                    <option value="🚗 การเดินทาง">🚗 การเดินทาง</option>
+                    <option value="💡 ค่าน้ำ/ค่าไฟ/เน็ต">💡 ค่าน้ำ/ค่าไฟ/เน็ต</option>
+                    <option value="🧸 อื่นๆ">🧸 อื่นๆ</option>
+                </select>
+                <select id="itemPaymentType" class="col-span-2 bg-[#2a3247] border border-gray-700 rounded-lg p-2 text-xs text-white focus:outline-none">
+                    <option value="💵 เงินสด">💵 จ่ายด้วยเงินสด</option>
+                    <option value="💳 เงินโอน">💳 โอนผ่านแอปธนาคาร</option>
+                </select>
+            </div>
+            
+            <button onclick="addItem()" class="w-full bg-amber-500 hover:bg-amber-600 text-black font-bold py-2.5 rounded-lg text-sm transition-colors cursor-pointer">
+                เพิ่มรายการรายจ่าย
+            </button>
+        </div>
+
+        <!-- ส่วนที่ 4: แสดงประวัติรายจ่ายแยกตามวัน -->
+        <div class="bg-[#1f2535] rounded-xl p-4 shadow-xl border border-gray-800">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">ประวัติรายจ่ายแยกตามวัน</h3>
+                <label class="flex items-center gap-1.5 text-xs text-gray-400 cursor-pointer select-none">
+                    <input type="checkbox" id="showAllMonthsCheckbox" onchange="renderApp()" class="rounded border-gray-700 bg-[#2a3247] text-amber-500 focus:ring-0">
+                    แสดงประวัติทุกเดือน
+                </label>
+            </div>
+            
+            <div class="max-h-96 overflow-y-auto pr-1">
+                <div id="historyContainer" class="space-y-4"></div>
+                <div id="emptyText" class="text-center text-sm text-gray-500 py-4">ยังไม่มีการบันทึกรายการใดๆ ในเดือนนี้</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let expenses = JSON.parse(localStorage.getItem('familyExpensesV4')) || [];
+        let monthlyBudgets = JSON.parse(localStorage.getItem('familyMonthlyBudgetsV4')) || {};
+
+        const todayStr = new Date().toISOString().split('T')[0];
+        document.getElementById('itemDate').value = todayStr;
+
+        handleDateChange();
+
+        function handleDateChange() {
+            const selectedDate = document.getElementById('itemDate').value;
+            if (!selectedDate) return;
+
+            const targetMonthKey = selectedDate.substring(0, 7);
+            const currentBudget = monthlyBudgets[targetMonthKey] || 0;
+            document.getElementById('budgetInput').value = currentBudget > 0 ? currentBudget : '';
+
+            const monthLabelOptions = { month: 'long', year: 'numeric' };
+            const formattedMonthLabel = new Date(selectedDate).toLocaleDateString('th-TH', monthLabelOptions);
+            document.getElementById('budgetMonthLabel').innerText = formattedMonthLabel;
+            document.getElementById('currentViewMonth').innerText = `ดูข้อมูลเดือน: ${formattedMonthLabel}`;
+
+            renderApp();
+        }
+
+        function updateBudget() {
+            const selectedDate = document.getElementById('itemDate').value;
+            const targetMonthKey = selectedDate.substring(0, 7);
+            const budgetInput = document.getElementById('budgetInput').value;
+            monthlyBudgets[targetMonthKey] = budgetInput ? parseFloat(budgetInput) : 0;
+            localStorage.setItem('familyMonthlyBudgetsV4', JSON.stringify(monthlyBudgets));
+            renderApp();
+        }
+
+        function addItem() {
+            const date = document.getElementById('itemDate').value;
+            const name = document.getElementById('itemName').value.trim();
+            const amount = parseFloat(document.getElementById('itemAmount').value);
+            const category = document.getElementById('itemCategory').value;
+            const paymentType = document.getElementById('itemPaymentType').value;
+
+            if (!date || !name || isNaN(amount) || amount <= 0) {
+                alert("กรุณากรอกข้อมูลให้ครบถ้วนด้วยนะครับน้าา 🙏");
+                return;
+            }
+
+            const newItem = {
+                id: Date.now(),
+                date: date,
+                name: name,
+                amount: amount,
+                category: category,
+                paymentType: paymentType || "💵 เงินสด"
+            };
+
+            expenses.push(newItem);
+            localStorage.setItem('familyExpensesV4', JSON.stringify(expenses));
+
+            document.getElementById('itemName').value = '';
+            document.getElementById('itemAmount').value = '';
+
+            renderApp();
+        }
+
+        function deleteItem(id) {
+            expenses = expenses.filter(item => item.id !== id);
+            localStorage.setItem('familyExpensesV4', JSON.stringify(expenses));
+            renderApp();
+        }
+
+        function formatThaiDate(dateString) {
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString('th-TH', options);
+        }
+
+        function renderApp() {
+            const container = document.getElementById('historyContainer');
+            const emptyText = document.getElementById('emptyText');
+            container.innerHTML = '';
+
+            const selectedDate = document.getElementById('itemDate').value;
+            const currentMonthKey = selectedDate.substring(0, 7);
+            const currentBudget = monthlyBudgets[currentMonthKey] || 0;
+            const showAllMonths = document.getElementById('showAllMonthsCheckbox').checked;
+
+            let totalExpensesCurrentMonth = 0;
+            let foodExpensesCurrentMonth = 0;
+            let cashTotalCurrentMonth = 0;
+            let transferTotalCurrentMonth = 0;
+            
+            let totalExpensesLastMonth = 0;
+            const currentYear = parseInt(selectedDate.substring(0,4));
+            const currentMonth = parseInt(selectedDate.substring(5,7));
+            let lastMonthYear = currentYear; let lastMonth = currentMonth - 1;
+            if (lastMonth === 0) { lastMonth = 12; lastMonthYear -= 1; }
+            const lastMonthKey = `${lastMonthYear}-${String(lastMonth).padStart(2, '0')}`;
+
+            expenses.sort((a, b) => new Date(b.date) - new Date(a.date));
+            const grouped = {};
+
+            expenses.forEach(item => {
+                const itemMonthKey = item.date.substring(0, 7);
+                const itemPaymentType = item.paymentType || "💵 เงินสด";
+                
+                if (itemMonthKey === currentMonthKey) {
+                    totalExpensesCurrentMonth += item.amount;
+                    if (item.category.includes("อาหาร")) {
+                        foodExpensesCurrentMonth += item.amount;
+                    }
+                    if (itemPaymentType.includes("เงินสด")) {
+                        cashTotalCurrentMonth += item.amount;
+                    } else {
+                        transferTotalCurrentMonth += item.amount;
+                    }
+                }
+
+                if (itemMonthKey === lastMonthKey) {
+                    totalExpensesLastMonth += item.amount;
+                }
+
+                if (showAllMonths || itemMonthKey === currentMonthKey) {
+                    if (!grouped[item.date]) {
+                        grouped[item.date] = { items: [], dayTotal: 0 };
+                    }
+                    grouped[item.date].items.push(item);
+                    grouped[item.date].dayTotal += item.amount;
+                }
+            });
+
+            const hasGroupedItems = Object.keys(grouped).length > 0;
+            if (!hasGroupedItems) {
+                emptyText.classList.remove('hidden');
+                emptyText.innerText = showAllMonths ? "ยังไม่มีการบันทึกรายการใดๆ ในระบบ" : "ยังไม่มีการบันทึกรายการใดๆ ในเดือนนี้";
+            } else {
+                emptyText.classList.add('hidden');
+                
+                for (const date in grouped) {
+                    const daySection = document.createElement('div');
+                    daySection.className = "bg-[#161a23] p-3 rounded-xl border border-gray-800 shadow-inner";
+                    daySection.innerHTML = `
+                        <div class="flex justify-between items-center border-b border-gray-800 pb-1.5 mb-2">
+                            <span class="text-xs font-bold text-gray-300">📅 ${formatThaiDate(date)}</span>
+                            <span class="text-xs font-bold text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded">รวมรายวัน: ${grouped[date].dayTotal.toLocaleString()} ฿</span>
+                        </div>
+                        <ul class="space-y-1.5" id="list-${date}"></ul>
+                    `;
+                    container.appendChild(daySection);
+                    
+                    const ul = document.getElementById(`list-${date}`);
+                    grouped[date].items.forEach(item => {
+                        const li = document.createElement('li');
+                        li.className = "flex justify-between items-center bg-[#1f2535]/60 px-3 py-2 rounded-lg text-xs hover:bg-[#1f2535] transition-colors";
+                        
+                        const pType = item.paymentType || "💵 เงินสด";
+                        const pBadgeColor = pType.includes("เงินสด") ? "text-amber-500 bg-amber-500/10" : "text-blue-400 bg-blue-500/10";
+
+                        li.innerHTML = `
+                            <div class="flex flex-col">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-medium text-gray-200">${item.name}</span>
+                                    <span class="text-[9px] px-1.5 py-0.2 rounded-full font-semibold ${pBadgeColor}">${pType}</span>
+                                </div>
+                                <span class="text-[10px] text-gray-400 mt-0.5">${item.category}</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="font-bold text-amber-400">${item.amount.toLocaleString()} ฿</span>
+                                <button onclick="deleteItem(${item.id})" class="text-gray-500 hover:text-red-400 text-xs transition-colors cursor-pointer p-0.5">🗑️</button>
+                            </div>
+                        `;
+                        ul.appendChild(li);
+                    });
+                }
+            }
+
+            let remaining = currentBudget - totalExpensesCurrentMonth;
+            document.getElementById('totalExpense').innerText = totalExpensesCurrentMonth.toLocaleString();
+            document.getElementById('itemCount').innerText = expenses.filter(i => i.date.substring(0,7) === currentMonthKey).length;
+            document.getElementById('usedText').innerText = totalExpensesCurrentMonth.toLocaleString();
+            document.getElementById('budgetText').innerText = currentBudget.toLocaleString();
+            document.getElementById('totalRemaining').innerText = remaining.toLocaleString();
+
+            document.getElementById('cashTotalLabel').innerText = `${cashTotalCurrentMonth.toLocaleString()} ฿`;
+            document.getElementById('transferTotalLabel').innerText = `${transferTotalCurrentMonth.toLocaleString()} ฿`;
+
+            const remainCard = document.getElementById('remainCard');
+            const remainTitle = document.getElementById('remainTitle');
+            if (remaining < 0) {
+                remainCard.className = "bg-[#3d1d1d] p-3 rounded-xl border border-red-900/40 shadow-md transition-colors";
+                remainTitle.className = "text-red-400 text-[11px] font-bold uppercase tracking-wider";
+            } else if (currentBudget > 0 && (remaining / currentBudget) <= 0.2) {
+                remainCard.className = "bg-[#382b1d] p-3 rounded-xl border border-orange-900/40 shadow-md transition-colors";
+                remainTitle.className = "text-orange-400 text-[11px] font-bold uppercase tracking-wider";
+            } else {
+                remainCard.className = "bg-[#1b2e24] p-3 rounded-xl border border-emerald-900/40 shadow-md transition-colors";
+                remainTitle.className = "text-emerald-400 text-[11px] font-bold uppercase tracking-wider";
+            }
+
+            const budgetBar = document.getElementById('budgetBar');
+            let percent = 0;
+            if (currentBudget > 0) {
+                percent = (totalExpensesCurrentMonth / currentBudget) * 100;
+                if (percent > 100) percent = 100;
+                budgetBar.style.width = percent + '%';
+                if (percent >= 90) budgetBar.className = "bg-red-500 h-2.5 rounded-full";
+                else if (percent >= 70) budgetBar.className = "bg-yellow-500 h-2.5 rounded-full";
+                else budgetBar.className = "bg-green-500 h-2.5 rounded-full";
+            } else {
+                budgetBar.style.width = '0%';
+                budgetBar.className = "bg-green-500 h-2.5 rounded-full";
+            }
+
+            const coachEl = document.getElementById('aiCoachMessage');
+            const predictEl = document.getElementById('predictionText');
+            const momEl = document.getElementById('momComparisonText');
+
+            const monthItemsCount = expenses.filter(i => i.date.substring(0,7) === currentMonthKey).length;
+            if (monthItemsCount === 0) {
+                coachEl.innerText = "เดือนนี้ยังไม่มีประวัติการกรอกรายการเลยครับน้าา ลองเริ่มกรอกข้อมูลโดยสามารถแยกแท็กเป็นเงินสดหรือเงินโอนได้แล้วน้าา บอทพร้อมวิเคราะห์ให้ทันทีครับ!";
+                predictEl.innerText = "ยังไม่มีข้อมูลพอ";
+                predictEl.className = "font-bold text-gray-400 text-sm";
+                momEl.innerText = totalExpensesLastMonth > 0 ? `เดือนก่อนรวม ${totalExpensesLastMonth.toLocaleString()} ฿` : "ไม่มีข้อมูลเดือนก่อน";
+                momEl.className = "font-bold text-gray-400 text-sm";
+                return;
+            }
+
+            const selectedDay = parseInt(selectedDate.substring(8,10)) || 1;
+            const avgSpendPerDay = totalExpensesCurrentMonth / selectedDay;
+            if (currentBudget > 0) {
+                if (remaining <= 0) {
+                    predictEl.innerText = "งบเดือนนี้หมดเกลี้ยงแล้ว!";
+                    predictEl.className = "font-bold text-red-400 text-sm";
+                } else {
+                    const daysLeft = remaining / avgSpendPerDay;
+                    const predictedDate = Math.min(30, Math.floor(selectedDay + daysLeft));
+                    if (predictedDate >= 30) {
+                        predictEl.innerText = "งบเพียงพอถึงสิ้นเดือนนี้ 🎉";
+                        predictEl.className = "font-bold text-emerald-400 text-sm";
+                    } else {
+                        predictEl.innerText = `เสี่ยงหมดประมาณวันที่ ${predictedDate} ของเดือนนี้`;
+                        predictEl.className = "font-bold text-orange-400 text-sm";
+                    }
+                }
+            } else {
+                predictEl.innerText = "กรุณาตั้งงบเดือนนี้ก่อนครับ";
+                predictEl.className = "font-bold text-gray-500 text-sm";
+            }
+
+            if (totalExpensesLastMonth > 0) {
+                const diffPercent = ((totalExpensesCurrentMonth - totalExpensesLastMonth) / totalExpensesLastMonth) * 100;
+                if (diffPercent >= 0) {
+                    momEl.innerText = `+${diffPercent.toFixed(1)}% (ใช้ดุกว่าเดือนก่อน)`;
+                    momEl.className = "font-bold text-red-400 text-sm";
+                } else {
+                    momEl.innerText = `${diffPercent.toFixed(1)}% (ประหยัดกว่าเดือนก่อน)`;
+                    momEl.className = "font-bold text-emerald-400 text-sm";
+                }
+            } else {
+                momEl.innerText = "ยังไม่มีฐานข้อมูลเดือนก่อน";
+                momEl.className = "font-bold text-gray-500 text-sm";
+            }
+
+            if (remaining < 0) {
+                coachEl.innerText = "🚨 งบประมาณของเดือนนี้ทะลุเป้าหมายไปแล้วครับน้า! บอทแนะนำให้รีบตรวจสอบประวัติรายการรายวันด้านล่าง เพื่อช่วยกันตัดรายจ่ายที่ไม่จำเป็นในครอบครัวออกในช่วงที่เหลือของเดือนนี้นะครับ สู้ๆ!";
+            } else if (foodExpensesCurrentMonth > totalExpensesCurrentMonth * 0.5) {
+                coachEl.innerText = "🍱 บอทน้อยตรวจพบว่าเงินในเดือนนี้หมดไปกับหมวดหมู่ 'อาหาร' เกินครึ่งหนึ่งแล้วครับ! หากมีค่าอาหารนอกบ้านหรือเดลิเวอรี่บ่อยเกินไป ลองเปลี่ยนมาทำอาหารทานร่วมกันที่บ้านเพิ่มสักมื้อดูไหมครับ ช่วยเซฟเงินคงเหลือได้ดีเลยนะน้าา!";
+            } else if (percent >= 80) {
+                coachEl.innerText = "⚠️ แจ้งเตือนจ้าา! งบรวมของเดือนนี้ถูกใช้ไปเกิน 80% แล้วนะ แต่ยังไม่หมดเดือนเลย ลองช่วยกันประหยัดความเร็วการใช้จ่ายลงอีกนิดนึงน้า จะได้เหลือเงินสะสมเก็บออมตอนสิ้นเดือนครับ";
+            } else {
+                coachEl.innerText = "✨ สุดยอดเลยครับครอบครัวนี้! สัดส่วนและอัตราการใช้เงินประจำเดือนนี้ยังอยู่ในระเบียบวินัยและเกณฑ์ที่ปลอดภัยมากๆ บอทน้อยขอให้รักษาความประหยัดแบบนี้ไว้ต่อเนื่องเลยนะครับ เก่งมาก!";
+            }
+        }
+
+        // --- โค้ดเปิดการทำงานระบบ PWA App ---
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js')
+                .then(() => console.log('PWA Service Worker ลงทะเบียนสำเร็จ!'))
+                .catch(err => console.log('PWA Service Worker ผิดพลาด:', err));
+        }
+    </script>
+</body>
+</html>
